@@ -3,7 +3,7 @@ import { Routes, Route, Navigate } from "react-router-dom";
 
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
-import Home from "./pages/home";
+import Home from "./pages/Home";
 import SpeechToText from "./pages/SpeechToText";
 import AIContent from "./pages/AiContent";
 import Profile from "./pages/Profile";
