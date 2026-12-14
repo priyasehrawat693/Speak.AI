@@ -18,6 +18,9 @@ app.use(cors({
 app.use(express.json());
 app.use(cookieParser());
 
+app.get("/", (req, res) => {
+  res.json({ message: "Speak.AI backend is live!" });
+});
 app.use("/api/auth", authroutes);
 app.use("/api/history", historyRoutes);
 app.use("/api/content", contentRoutes);
