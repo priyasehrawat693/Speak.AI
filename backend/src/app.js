@@ -11,22 +11,22 @@ const translateRoutes = require("./routes/translation.routes");
 
 const app = express();
 
-const allowedOrigins = [
-  "http://localhost:5173",
-  "http://localhost:5174",
-  "https://speak-ai-wedc-9v5ef3kfl-speak-ai2.vercel.app",
-  "https://speak-ai-wedc.vercel.app"
-];
-
 app.use(cors({
   origin: function (origin, callback) {
+    // Allow requests with no origin (Postman, mobile apps, curl)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      console.error("Blocked by CORS:", origin);
-      callback(new Error("Not allowed by CORS"));
+
+    // Allow localhost (any port) and any Vercel deployment
+    if (
+      origin.startsWith("http://localhost:") ||
+      origin.startsWith("https://localhost:") ||
+      origin.endsWith(".vercel.app")
+    ) {
+      return callback(null, true);
     }
+
+    console.error("Blocked by CORS:", origin);
+    callback(new Error("Not allowed by CORS"));
   },
   credentials: true
 }));
