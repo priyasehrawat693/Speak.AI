@@ -47,6 +47,36 @@ Return only the spoken words with proper punctuation. Do not summarize or transl
   return response.text;
 }
 
+// Translation function
+async function translateText(text, sourceLanguage, targetLanguage) {
+  console.log("Sending translation request to Gemini...");
+
+  const prompt = `
+  Translate the following text from ${sourceLanguage} to ${targetLanguage}.
+
+  Instructions:
+  - Preserve the original meaning.
+  - Use natural and grammatically correct language.
+  - Maintain the original tone.
+  - Do not summarize or add explanations.
+  - Return only the translated text.
+
+  Text: ${text}
+  `;
+
+  const response = await ai.models.generateContent({
+    model: "gemini-3.5-flash-lite",
+    contents: prompt,
+  });
+
+  console.log("Translation received");
+
+  return response.text;
+}
 
 
-module.exports = { generateContent,transcribeAudio };
+module.exports = {
+  generateContent,
+  transcribeAudio,
+  translateText
+};

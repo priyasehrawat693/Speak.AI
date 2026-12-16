@@ -6,7 +6,8 @@ const authroutes = require("./routes/auth.routes");
 const historyRoutes = require("./routes/history.routes");
 const contentRoutes = require("./routes/content.routes");
 const userRoutes = require("./routes/user.routes");
-const speechRoutes = require("./routes/speech.routes") 
+const speechRoutes = require("./routes/speech.routes") ;
+const translateRoutes = require("./routes/translation.routes"); 
 
 const app = express();
 
@@ -26,5 +27,6 @@ app.use("/api/history", historyRoutes);
 app.use("/api/content", contentRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/speech",speechRoutes)
+app.use("/api/translate", translateRoutes);
 
 module.exports = app;

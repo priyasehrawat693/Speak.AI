@@ -7,6 +7,7 @@ import Home from "./pages/Home";
 import SpeechToText from "./pages/SpeechToText";
 import AIContent from "./pages/AiContent";
 import Profile from "./pages/Profile";
+import Translate from "./pages/Translate";
 
 <Route path="/profile" element={<Profile />} />
 
@@ -20,7 +21,8 @@ function App() {
       <Route path="/speech-to-text" element={<SpeechToText />} />
       <Route path="/ai-content" element={<AIContent />} />
       <Route path="/profile" element={<Profile />} />
-      
+      <Route path="/translate" element={<Translate />} />
+    
     </Routes>
   );
 }

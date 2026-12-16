@@ -1,7 +1,11 @@
-
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../services/api";
+
+const spinnerStyle = `
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner { animation: spin 0.9s linear infinite; }
+`;
 
 const Profile = () => {
   const navigate = useNavigate();
@@ -54,17 +58,14 @@ const Profile = () => {
 
   // Statistics
   const stats = useMemo(() => {
-    const speechCount = history.filter(
-      (item) => item.type === "speech"
-    ).length;
-
-    const generatedCount = history.filter(
-      (item) => item.type === "generated"
-    ).length;
+    const speechCount = history.filter((i) => i.type === "speech").length;
+    const generatedCount = history.filter((i) => i.type === "generated").length;
+    const translationCount = history.filter((i) => i.type === "translation").length;
 
     return {
       speech: speechCount,
       generated: generatedCount,
+      translation: translationCount,
       saved: history.length,
       total: history.length,
     };
@@ -208,24 +209,67 @@ const Profile = () => {
     { name: "Settings", icon: "⚙" },
   ];
 
+  // Helper: item type info
+  const getTypeInfo = (item) => {
+    if (item.type === "speech") {
+      return {
+        icon: "🎙",
+        badge: "Transcription",
+        badgeClass: "bg-purple-50 text-purple-700",
+        iconClass: "bg-purple-100 text-purple-700",
+        subtitle: "Speech to Text",
+        activityLabel: "Speech transcription saved",
+        modalLabel: "Transcription",
+      };
+    }
+    if (item.type === "translation") {
+      return {
+        icon: "🌍",
+        badge: "Translation",
+        badgeClass: "bg-cyan-50 text-cyan-700",
+        iconClass: "bg-cyan-100 text-cyan-700",
+        subtitle: item.format || "Translation",
+        activityLabel: "Translation saved",
+        modalLabel: "Translated Text",
+      };
+    }
+    return {
+      icon: "✦",
+      badge: "Generated",
+      badgeClass: "bg-purple-50 text-purple-700",
+      iconClass: "bg-purple-100 text-purple-700",
+      subtitle: `${item.format || "Generated content"} • ${item.tone || ""}`,
+      activityLabel: "AI content saved",
+      modalLabel: "Generated Content",
+    };
+  };
+
+  // ---------- Loading / Error screens ----------
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#EFEDFA]">
-        <p className="text-purple-700 font-semibold">
-          Loading your profile...
-        </p>
+        <style>{spinnerStyle}</style>
+        <div className="bg-white px-6 py-5 rounded-2xl shadow flex items-center gap-3">
+          <span className="spinner inline-block w-5 h-5 border-2 border-purple-300 border-t-purple-700 rounded-full" />
+          <p className="text-purple-700 font-semibold">
+            Loading your profile...
+          </p>
+        </div>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#EFEDFA]">
-        <div className="bg-white p-8 rounded-2xl shadow text-center">
-          <p className="text-red-500 mb-4">{error}</p>
+      <div className="min-h-screen flex items-center justify-center bg-[#EFEDFA] p-4">
+        <div className="bg-white p-8 rounded-2xl shadow-xl text-center max-w-md w-full">
+          <div className="w-14 h-14 mx-auto rounded-full bg-red-100 text-red-600 flex items-center justify-center text-2xl mb-4">
+            ⚠️
+          </div>
+          <p className="text-red-600 font-semibold mb-4">{error}</p>
           <button
             onClick={() => navigate("/login")}
-            className="bg-purple-700 text-white px-5 py-2 rounded-lg"
+            className="bg-gradient-to-r from-indigo-600 to-violet-600 text-white px-6 py-3 rounded-xl font-semibold shadow-md hover:shadow-lg transition"
           >
             Go to Login
           </button>
@@ -237,24 +281,27 @@ const Profile = () => {
   // Reusable history card
   const HistoryCard = ({ item }) => {
     const id = item._id || item.id;
-    const isSpeech = item.type === "speech";
+    const info = getTypeInfo(item);
 
     return (
-      <div className="bg-white border border-purple-100 rounded-2xl p-5 hover:shadow-md transition">
+      <div className="bg-white border border-purple-100 rounded-2xl p-5 hover:shadow-md hover:border-purple-200 transition">
+
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
 
           <div className="flex gap-3">
-            <div className="w-11 h-11 shrink-0 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-xl">
-              {isSpeech ? "🎙" : "✦"}
+            <div
+              className={`w-11 h-11 shrink-0 rounded-xl flex items-center justify-center text-xl ${info.iconClass}`}
+            >
+              {info.icon}
             </div>
 
             <div>
               <h3 className="font-semibold text-gray-800">
-                {item.title || (isSpeech ? "Speech Transcription" : "AI Content")}
+                {item.title || "Saved Content"}
               </h3>
 
               <p className="text-xs text-gray-500 mt-1">
-                {isSpeech ? "Speech to Text" : `${item.format || "Generated content"} • ${item.tone || ""}`}
+                {info.subtitle}
               </p>
 
               <p className="text-xs text-gray-400 mt-1">
@@ -263,8 +310,10 @@ const Profile = () => {
             </div>
           </div>
 
-          <span className="text-xs bg-purple-50 text-purple-700 px-3 py-1 rounded-full w-fit">
-            {isSpeech ? "Transcription" : "Generated"}
+          <span
+            className={`text-xs px-3 py-1 rounded-full w-fit font-semibold ${info.badgeClass}`}
+          >
+            {info.badge}
           </span>
         </div>
 
@@ -275,23 +324,23 @@ const Profile = () => {
         <div className="flex flex-wrap gap-2 mt-5">
           <button
             onClick={() => setSelectedItem(item)}
-            className="text-sm px-3 py-2 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200"
+            className="text-sm px-3 py-2 rounded-lg bg-purple-100 text-purple-700 hover:bg-purple-200 transition"
           >
             View
           </button>
 
           <button
             onClick={() => handleCopy(item.outputText)}
-            className="text-sm px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200"
+            className="text-sm px-3 py-2 rounded-lg bg-gray-100 text-gray-700 hover:bg-gray-200 transition"
           >
             Copy
           </button>
 
-          {!isSpeech && (
+          {item.type === "generated" && (
             <button
               disabled={actionLoading === id}
               onClick={() => handleRegenerate(item)}
-              className="text-sm px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+              className="text-sm px-3 py-2 rounded-lg bg-indigo-50 text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 transition"
             >
               {actionLoading === id ? "Regenerating..." : "Regenerate"}
             </button>
@@ -300,7 +349,7 @@ const Profile = () => {
           <button
             disabled={actionLoading === id}
             onClick={() => handleDelete(id)}
-            className="text-sm px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50"
+            className="text-sm px-3 py-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50 transition"
           >
             Delete
           </button>
@@ -309,57 +358,58 @@ const Profile = () => {
     );
   };
 
+  const EmptyState = ({ text, showTranslateBtn = false }) => (
+    <div className="bg-white rounded-2xl border border-dashed border-purple-200 p-10 text-center">
+      <div className="text-4xl mb-3">▤</div>
+      <p className="text-gray-500 text-sm">{text}</p>
+      {showTranslateBtn && (
+        <button
+          onClick={() => navigate("/translate")}
+          className="mt-4 inline-flex items-center gap-2 bg-gradient-to-r from-cyan-600 to-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-semibold shadow-md hover:shadow-lg hover:-translate-y-0.5 transition"
+        >
+          🌍 Try Translation
+        </button>
+      )}
+    </div>
+  );
+
   const renderOverview = () => (
     <>
       {/* Welcome */}
-      <div className="bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-800 rounded-3xl p-7 sm:p-9 text-white">
-        <p className="text-purple-200 text-sm">Your Speak.AI account</p>
+      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-700 via-violet-700 to-purple-800 rounded-3xl p-7 sm:p-9 text-white">
+        <div className="absolute -top-16 -right-16 w-56 h-56 bg-white/10 rounded-full blur-2xl" />
+        <div className="relative z-10">
+          <p className="text-purple-200 text-sm">Your Speak.AI account</p>
 
-        <h1 className="text-2xl sm:text-3xl font-bold mt-2">
-          Welcome back, {user?.username}!
-        </h1>
+          <h1 className="text-2xl sm:text-3xl font-bold mt-2">
+            Welcome back, {user?.username}!
+          </h1>
 
-        <p className="text-purple-100 mt-2 text-sm">
-          Manage your profile and explore your content activity.
-        </p>
+          <p className="text-purple-100 mt-2 text-sm">
+            Manage your profile and explore your content activity.
+          </p>
+        </div>
       </div>
 
       {/* Statistics */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mt-7">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-7">
         {[
-          {
-            title: "Total History",
-            count: stats.total,
-            icon: "▤",
-          },
-          {
-            title: "Transcriptions",
-            count: stats.speech,
-            icon: "🎙",
-          },
-          {
-            title: "Generated Content",
-            count: stats.generated,
-            icon: "✦",
-          },
-          {
-            title: "Saved Items",
-            count: stats.saved,
-            icon: "♡",
-          },
+          { title: "Total History", count: stats.total, icon: "▤", color: "text-purple-600" },
+          { title: "Transcriptions", count: stats.speech, icon: "🎙", color: "text-purple-600" },
+          { title: "Generated", count: stats.generated, icon: "✦", color: "text-purple-600" },
+          { title: "Translations", count: stats.translation, icon: "🌍", color: "text-cyan-600" },
+          { title: "Saved Items", count: stats.saved, icon: "♡", color: "text-purple-600" },
         ].map((stat) => (
           <div
             key={stat.title}
-            className="bg-white rounded-2xl p-5 border border-purple-100 shadow-sm"
+            className="bg-white rounded-2xl p-5 border border-purple-100 shadow-sm hover:shadow-md transition"
           >
             <div className="flex justify-between items-center">
-              <p className="text-gray-500 text-sm">{stat.title}</p>
-              <span className="text-xl text-purple-600">
-                {stat.icon}
-              </span>
+              <p className="text-gray-500 text-xs sm:text-sm">{stat.title}</p>
+              <span className={`text-xl ${stat.color}`}>{stat.icon}</span>
             </div>
 
-            <h2 className="text-3xl font-bold text-gray-800 mt-3">
+            <h2 className="text-2xl sm:text-3xl font-bold text-gray-800 mt-3">
               {stat.count}
             </h2>
           </div>
@@ -407,7 +457,10 @@ const Profile = () => {
         {historyLoading ? (
           <p className="text-gray-500">Loading history...</p>
         ) : sortedHistory.length === 0 ? (
-          <EmptyState text="Your recent content will appear here." />
+          <EmptyState
+            text="Your recent content will appear here."
+            showTranslateBtn
+          />
         ) : (
           <div className="grid gap-4">
             {sortedHistory.slice(0, 3).map((item) => (
@@ -419,13 +472,6 @@ const Profile = () => {
     </>
   );
 
-  const EmptyState = ({ text }) => (
-    <div className="bg-white rounded-2xl border border-dashed border-purple-200 p-10 text-center">
-      <div className="text-4xl mb-3">▤</div>
-      <p className="text-gray-500 text-sm">{text}</p>
-    </div>
-  );
-
   const renderHistory = () => (
     <div>
       <h1 className="text-2xl font-bold text-gray-800">
@@ -433,13 +479,16 @@ const Profile = () => {
       </h1>
 
       <p className="text-gray-500 text-sm mt-1 mb-6">
-        All your saved speech transcriptions and AI-generated content.
+        All your saved speech transcriptions, AI-generated content, and translations.
       </p>
 
       {historyLoading ? (
         <p className="text-gray-500">Loading history...</p>
       ) : sortedHistory.length === 0 ? (
-        <EmptyState text="No saved history found. Save your content to see it here." />
+        <EmptyState
+          text="No saved history found. Save your content to see it here."
+          showTranslateBtn
+        />
       ) : (
         <div className="grid gap-4">
           {sortedHistory.map((item) => (
@@ -490,39 +539,42 @@ const Profile = () => {
         <EmptyState text="Your activity will appear here." />
       ) : (
         <div className="bg-white rounded-2xl border border-purple-100 p-5">
-          {sortedHistory.map((item, index) => (
-            <div
-              key={item._id || item.id}
-              className="flex gap-4 py-4 border-b last:border-0 border-gray-100"
-            >
-              <div className="w-10 h-10 shrink-0 rounded-full bg-purple-100 text-purple-700 flex items-center justify-center">
-                {item.type === "speech" ? "🎙" : "✦"}
-              </div>
-
-              <div className="flex-1">
-                <p className="font-medium text-gray-800 text-sm">
-                  {item.type === "speech"
-                    ? "Speech transcription saved"
-                    : "AI content saved"}
-                </p>
-
-                <p className="text-xs text-gray-500 mt-1">
-                  {item.title || "Untitled content"}
-                </p>
-
-                <p className="text-xs text-gray-400 mt-1">
-                  {formatDate(item.createdAt)}
-                </p>
-              </div>
-
-              <button
-                onClick={() => setSelectedItem(item)}
-                className="text-purple-700 text-sm font-medium"
+          {sortedHistory.map((item) => {
+            const info = getTypeInfo(item);
+            return (
+              <div
+                key={item._id || item.id}
+                className="flex gap-4 py-4 border-b last:border-0 border-gray-100"
               >
-                View
-              </button>
-            </div>
-          ))}
+                <div
+                  className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${info.iconClass}`}
+                >
+                  {info.icon}
+                </div>
+
+                <div className="flex-1">
+                  <p className="font-medium text-gray-800 text-sm">
+                    {info.activityLabel}
+                  </p>
+
+                  <p className="text-xs text-gray-500 mt-1">
+                    {item.title || "Untitled content"}
+                  </p>
+
+                  <p className="text-xs text-gray-400 mt-1">
+                    {formatDate(item.createdAt)}
+                  </p>
+                </div>
+
+                <button
+                  onClick={() => setSelectedItem(item)}
+                  className="text-purple-700 text-sm font-medium self-center"
+                >
+                  View
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -595,8 +647,12 @@ const Profile = () => {
     }
   };
 
+  // Modal labels for translation items
+  const modalInfo = selectedItem ? getTypeInfo(selectedItem) : null;
+
   return (
     <div className="min-h-screen bg-[#EFEDFA] flex flex-col md:flex-row">
+      <style>{spinnerStyle}</style>
 
       {/* Sidebar */}
       <aside className="w-full md:w-64 bg-white border-r border-purple-100 md:min-h-screen md:sticky md:top-0 md:h-screen flex flex-col">
@@ -653,7 +709,7 @@ const Profile = () => {
               Speak.AI
             </p>
             <p className="text-xs text-purple-200 mt-1">
-              Turn your voice into powerful content.
+              Voice, writing, and translation — all in one place.
             </p>
           </div>
         </div>
@@ -675,7 +731,7 @@ const Profile = () => {
 
           <button
             onClick={() => navigate("/home")}
-            className="bg-white border border-purple-200 text-purple-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-purple-50"
+            className="bg-white border border-purple-200 text-purple-700 px-4 py-2 rounded-xl text-sm font-medium hover:bg-purple-50 transition"
           >
             ← Back to Dashboard
           </button>
@@ -694,7 +750,7 @@ const Profile = () => {
       {/* View content modal */}
       {selectedItem && (
         <div
-          className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setSelectedItem(null)}
         >
           <div
@@ -723,7 +779,9 @@ const Profile = () => {
             {selectedItem.inputText && (
               <div className="mb-5">
                 <p className="font-semibold text-sm text-purple-700 mb-2">
-                  Original Input
+                  {selectedItem.type === "translation"
+                    ? "Original Text"
+                    : "Original Input"}
                 </p>
 
                 <div className="bg-purple-50 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap">
@@ -734,9 +792,7 @@ const Profile = () => {
 
             <div>
               <p className="font-semibold text-sm text-purple-700 mb-2">
-                {selectedItem.type === "speech"
-                  ? "Transcription"
-                  : "Generated Content"}
+                {modalInfo?.modalLabel || "Output"}
               </p>
 
               <div className="bg-gray-50 rounded-xl p-4 text-sm text-gray-700 whitespace-pre-wrap">
@@ -747,14 +803,14 @@ const Profile = () => {
             <div className="flex flex-wrap gap-3 mt-6">
               <button
                 onClick={() => handleCopy(selectedItem.outputText)}
-                className="bg-purple-700 text-white px-5 py-2.5 rounded-xl text-sm"
+                className="bg-purple-700 text-white px-5 py-2.5 rounded-xl text-sm hover:bg-purple-800 transition"
               >
                 Copy Content
               </button>
 
               <button
                 onClick={() => setSelectedItem(null)}
-                className="bg-gray-100 text-gray-700 px-5 py-2.5 rounded-xl text-sm"
+                className="bg-gray-100 text-gray-700 px-5 py-2.5 rounded-xl text-sm hover:bg-gray-200 transition"
               >
                 Close
               </button>
